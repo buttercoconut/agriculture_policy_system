@@ -1,34 +1,15 @@
-# main application
+# app/main.py
 from fastapi import FastAPI
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from .models.models import Base
-from .config import DATABASE_URL
+from .api import policy, farm, farmer, data_point
+from config import settings
 
-# Database setup
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+app = FastAPI(title=settings.APP_NAME, version=settings.APP_VERSION)
 
-# Create tables
-Base.metadata.create_all(bind=engine)
+app.include_router(policy.router, prefix="/policy", tags=["policy"])
+app.include_router(farm.router, prefix="/farm", tags=["farm"])
+app.include_router(farmer.router, prefix="/farmer", tags=["farmer"])
+app.include_router(data_point.router, prefix="/data_point", tags=["data_point"])
 
-app = FastAPI(title="Agriculture Policy System API")
-
-# Dependency to provide DB session
-from fastapi import Depends
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-# Include routers
-from .api.api import router as api_router
-app.include_router(api_router)
-
-# Root endpoint
 @app.get("/")
 async def root():
-    return {"message": "Welcome to the Agriculture Policy System API"}
+    return {"message": "Welcome to the Agriculture Policy Simulation API"}
